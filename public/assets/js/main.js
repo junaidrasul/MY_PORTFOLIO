@@ -9,7 +9,7 @@
   const EMAIL = 'junaidrasul431@gmail.com';
   // Free key from https://web3forms.com. It is meant to be public, so it is safe here.
   // While it is empty, the form uses this site's own /api/contact endpoint.
-  const WEB3FORMS_KEY = '';
+  const WEB3FORMS_KEY = 'd0ab60fb-6856-4b73-8020-981dfec5ddb1';
 
   root.classList.add('js');
 

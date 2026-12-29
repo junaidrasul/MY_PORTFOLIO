@@ -45,7 +45,7 @@ Without that key, the form sends email through [Resend](https://resend.com). Cop
 
 The app does not load a local `.env` file by itself. To test with one, run `node --env-file=.env server/server.js`.
 
-If neither is set up, or sending fails, visitors can send the message themselves by WhatsApp, Gmail or their email app, with the text already filled in.
+If neither is set up, or sending fails, visitors are told the message was not sent and are shown the email address.
 
 ## Retrieval demo
 

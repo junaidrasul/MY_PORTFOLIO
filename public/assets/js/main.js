@@ -7,7 +7,6 @@
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const PROJECTS = window.PROJECTS || {};
   const EMAIL = 'junaidrasul431@gmail.com';
-  const WHATSAPP = '923054797476';
   // Free key from https://web3forms.com. It is meant to be public, so it is safe here.
   // While it is empty, the form uses this site's own /api/contact endpoint.
   const WEB3FORMS_KEY = '';
@@ -571,20 +570,6 @@
     if (!res.ok || (viaWeb3 && reply.success !== true)) throw new Error(String(res.status));
   }
 
-  // Works without any email service: the visitor sends the message themselves, already written.
-  function offerOtherWays(data) {
-    const text = `${data.message}\n\n${data.name}\n${data.email}`;
-    const subject = encodeURIComponent(`${data.scope}: ${data.name}`);
-    const body = encodeURIComponent(text);
-    const link = (label, href, main) => el('a', { className: main ? 'btn btn-primary' : 'btn', href, target: '_blank', rel: 'noopener', textContent: label });
-    formStatus.replaceChildren(
-      el('span', { textContent: 'Your message is written but not sent yet. Choose how to send it:' }),
-      el('span', { className: 'send-options' },
-        link('WhatsApp', `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`${data.scope}\n\n${text}`)}`, true),
-        link('Gmail', `https://mail.google.com/mail/?view=cm&fs=1&to=${EMAIL}&su=${subject}&body=${body}`),
-        link('Email app', `mailto:${EMAIL}?subject=${subject}&body=${body}`)));
-  }
-
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const invalid = Object.keys(RULES).filter((name) => {
@@ -604,7 +589,9 @@
       form.reset();
       formStatus.textContent = 'Message sent. I’ll reply to the email address you gave.';
     } catch {
-      offerOtherWays(data);
+      // Never claim success. What they typed stays in the form.
+      const href = `mailto:${EMAIL}?subject=${encodeURIComponent(data.scope)}&body=${encodeURIComponent(`${data.message}\n\n${data.name}\n${data.email}`)}`;
+      formStatus.replaceChildren('Your message was not sent. Please email ', el('a', { href, textContent: EMAIL }), '.');
     } finally {
       button.disabled = false;
     }

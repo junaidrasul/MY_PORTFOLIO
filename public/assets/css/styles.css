@@ -83,7 +83,7 @@ kbd { padding: 2px 6px; border: 1px solid var(--line-strong); border-radius: 5px
 
 /* Hero */
 .hero { position: relative; display: flex; align-items: flex-end; min-height: min(100svh, 940px); margin-top: -82px; padding-block: 120px clamp(48px, 8vh, 88px); overflow: hidden; }
-.hero-inner { position: relative; pointer-events: none; }
+.hero-inner { position: relative; z-index: 1; pointer-events: none; }
 .hero-inner a { pointer-events: auto; }
 .hero-who { display: grid; gap: 2px; margin-bottom: 28px; color: var(--muted); }
 .hero-who strong { color: var(--text); font-size: 1.25rem; font-weight: 600; }
@@ -255,8 +255,6 @@ kbd { padding: 2px 6px; border: 1px solid var(--line-strong); border-radius: 5px
 .error:not(:empty) { margin-top: 6px; }
 .trap { position: absolute; left: -9999px; }
 .form-status:empty { display: none; }
-.send-options { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
-.send-options .btn { flex: 1 1 120px; }
 
 /* Footer */
 .footer { padding-block: clamp(40px, 6vw, 72px) 40px; border-top: 1px solid var(--line); overflow: hidden; }
@@ -322,7 +320,7 @@ dialog[open] { animation: rise .35s var(--ease); }
 .progress { position: fixed; inset: 0 0 auto; z-index: 60; height: 3px; background: linear-gradient(90deg, #2f5bff, #b090ff, var(--cyan)); transform: scaleX(0); transform-origin: left; }
 
 /* Hero */
-.aurora { position: absolute; inset: 0; overflow: hidden; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+.aurora { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
 .aurora i { position: absolute; width: 58vw; aspect-ratio: 1; border-radius: 50%; will-change: transform; animation: drift 22s ease-in-out infinite alternate; }
 .aurora i:nth-child(1) { top: -28vw; left: 38vw; background: radial-gradient(closest-side, rgb(47 91 255 / .34), transparent); }
 .aurora i:nth-child(2) { top: 2vw; left: 62vw; background: radial-gradient(closest-side, rgb(140 84 255 / .26), transparent); animation-duration: 28s; animation-direction: alternate-reverse; }

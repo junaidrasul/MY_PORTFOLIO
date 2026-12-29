@@ -20,6 +20,7 @@ app.use(
         imgSrc: ["'self'", 'data:'],
         styleSrc: ["'self'"],
         fontSrc: ["'self'"],
+        connectSrc: ["'self'", 'https://api.web3forms.com'],
         // Only correct over HTTPS; it would break plain http://localhost.
         upgradeInsecureRequests: null
       }

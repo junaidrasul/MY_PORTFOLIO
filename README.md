@@ -35,7 +35,9 @@ Only `public/` is served to visitors.
 
 ## Contact form
 
-The form sends email through [Resend](https://resend.com). Copy the names from `.env.example` into your host's environment variables:
+The quickest setup is a free [Web3Forms](https://web3forms.com) key: paste it into `WEB3FORMS_KEY` at the top of `public/assets/js/main.js`.
+
+Without that key, the form sends email through [Resend](https://resend.com). Copy the names from `.env.example` into your host's environment variables:
 
 - `RESEND_API_KEY`: your Resend API key
 - `CONTACT_TO`: the address that should receive messages
@@ -43,7 +45,7 @@ The form sends email through [Resend](https://resend.com). Copy the names from `
 
 The app does not load a local `.env` file by itself. To test with one, run `node --env-file=.env server/server.js`.
 
-Until both required values are set, visitors are told the form could not send and are offered a pre-filled email instead.
+If neither is set up, or sending fails, visitors can send the message themselves by WhatsApp, Gmail or their email app, with the text already filled in.
 
 ## Retrieval demo
 

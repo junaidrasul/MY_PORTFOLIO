@@ -255,6 +255,8 @@ kbd { padding: 2px 6px; border: 1px solid var(--line-strong); border-radius: 5px
 .error:not(:empty) { margin-top: 6px; }
 .trap { position: absolute; left: -9999px; }
 .form-status:empty { display: none; }
+.send-options { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.send-options .btn { flex: 1 1 120px; }
 
 /* Footer */
 .footer { padding-block: clamp(40px, 6vw, 72px) 40px; border-top: 1px solid var(--line); overflow: hidden; }

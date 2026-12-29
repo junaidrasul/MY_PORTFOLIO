@@ -7,6 +7,10 @@
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const PROJECTS = window.PROJECTS || {};
   const EMAIL = 'junaidrasul431@gmail.com';
+  const WHATSAPP = '923054797476';
+  // Free key from https://web3forms.com. It is meant to be public, so it is safe here.
+  // While it is empty, the form uses this site's own /api/contact endpoint.
+  const WEB3FORMS_KEY = '';
 
   root.classList.add('js');
 
@@ -552,6 +556,35 @@
     });
   });
 
+  async function deliver(data) {
+    const { website, ...fields } = data;
+    const viaWeb3 = Boolean(WEB3FORMS_KEY);
+    const res = await fetch(viaWeb3 ? 'https://api.web3forms.com/submit' : '/api/contact', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(viaWeb3
+        ? { access_key: WEB3FORMS_KEY, subject: `Portfolio: ${data.scope} from ${data.name}`, ...fields }
+        : data),
+      signal: AbortSignal.timeout(15000)
+    });
+    const reply = await res.json();
+    if (!res.ok || (viaWeb3 && reply.success !== true)) throw new Error(String(res.status));
+  }
+
+  // Works without any email service: the visitor sends the message themselves, already written.
+  function offerOtherWays(data) {
+    const text = `${data.message}\n\n${data.name}\n${data.email}`;
+    const subject = encodeURIComponent(`${data.scope}: ${data.name}`);
+    const body = encodeURIComponent(text);
+    const link = (label, href, main) => el('a', { className: main ? 'btn btn-primary' : 'btn', href, target: '_blank', rel: 'noopener', textContent: label });
+    formStatus.replaceChildren(
+      el('span', { textContent: 'Your message is written but not sent yet. Choose how to send it:' }),
+      el('span', { className: 'send-options' },
+        link('WhatsApp', `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`${data.scope}\n\n${text}`)}`, true),
+        link('Gmail', `https://mail.google.com/mail/?view=cm&fs=1&to=${EMAIL}&su=${subject}&body=${body}`),
+        link('Email app', `mailto:${EMAIL}?subject=${subject}&body=${body}`)));
+  }
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const invalid = Object.keys(RULES).filter((name) => {
@@ -566,22 +599,12 @@
     button.disabled = true;
     formStatus.textContent = 'Sending…';
     try {
-      const res = await fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-      });
-      if (!res.ok) throw new Error(String(res.status));
+      if (data.website) throw new Error('bot');
+      await deliver(data);
       form.reset();
       formStatus.textContent = 'Message sent. I’ll reply to the email address you gave.';
     } catch {
-      // Keep what they typed, say plainly that it was not sent, and offer another way.
-      const body = `${data.message}\n\n${data.name}\n${data.email}`;
-      const link = el('a', {
-        href: `mailto:${EMAIL}?subject=${encodeURIComponent(data.scope)}&body=${encodeURIComponent(body)}`,
-        textContent: 'Send it from your email app'
-      });
-      formStatus.replaceChildren('This form couldn’t send your message. ', link, ', with everything you wrote already filled in.');
+      offerOtherWays(data);
     } finally {
       button.disabled = false;
     }

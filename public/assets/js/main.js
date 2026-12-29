@@ -558,14 +558,18 @@
   async function deliver(data) {
     const { website, ...fields } = data;
     const viaWeb3 = Boolean(WEB3FORMS_KEY);
-    const res = await fetch(viaWeb3 ? 'https://api.web3forms.com/submit' : '/api/contact', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(viaWeb3
-        ? { access_key: WEB3FORMS_KEY, subject: `Portfolio: ${data.scope} from ${data.name}`, ...fields }
-        : data),
-      signal: AbortSignal.timeout(15000)
-    });
+    let url = '/api/contact';
+    let headers = { 'Content-Type': 'application/json', Accept: 'application/json' };
+    let body = JSON.stringify(data);
+    if (viaWeb3) {
+      // Form data avoids a CORS preflight request, which Web3Forms can reject.
+      url = 'https://api.web3forms.com/submit';
+      headers = { Accept: 'application/json' };
+      body = new FormData();
+      const payload = { access_key: WEB3FORMS_KEY, subject: `Portfolio: ${data.scope} from ${data.name}`, ...fields };
+      for (const [key, value] of Object.entries(payload)) body.append(key, value);
+    }
+    const res = await fetch(url, { method: 'POST', headers, body, signal: AbortSignal.timeout(15000) });
     const reply = await res.json();
     if (!res.ok || (viaWeb3 && reply.success !== true)) throw new Error(String(res.status));
   }

@@ -1,41 +1,82 @@
 const express = require('express');
 const path = require('path');
 const helmet = require('helmet');
-const cors = require('cors');
 const rateLimit = require('express-rate-limit');
+const { validateEnquiry, isConfigured, sendEnquiry } = require('./contact');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-app.use(helmet({ contentSecurityPolicy: false }));
-app.use(cors());
+// Behind Vercel or Nginx the client address arrives in X-Forwarded-For.
+// Set TRUST_PROXY to the number of proxies in front of the app.
+const proxyHops = Number(process.env.TRUST_PROXY || (process.env.VERCEL ? 1 : 0));
+if (proxyHops > 0) app.set('trust proxy', proxyHops);
+
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        imgSrc: ["'self'", 'data:'],
+        styleSrc: ["'self'"],
+        fontSrc: ["'self'"],
+        // Only correct over HTTPS; it would break plain http://localhost.
+        upgradeInsecureRequests: null
+      }
+    },
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' }
+  })
+);
 app.use(express.json({ limit: '10kb' }));
 
-const apiLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 60,
-  message: { status: 'error', message: 'Rate limit exceeded. Try again shortly.' }
-});
-
-app.use('/api/', apiLimiter);
-app.use(express.static(path.join(__dirname, '..')));
+app.use(
+  '/api/',
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 60,
+    message: { status: 'error', message: 'Too many requests. Please try again in a few minutes.' }
+  })
+);
 
 app.get('/api/health', (req, res) => {
-  res.status(200).json({
-    status: 'healthy',
-    architect: 'Muhammad Junaid Rasul',
-    uptime: process.uptime(),
-    timestamp: new Date().toISOString()
-  });
+  res.json({ status: 'healthy', uptime: process.uptime(), timestamp: new Date().toISOString() });
 });
 
-app.post('/api/contact', (req, res) => {
-  const { name, email, scope, message } = req.body;
-  if (!name || !email || !message) {
-    return res.status(400).json({ status: 'error', message: 'All fields are required.' });
+const contactLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  message: { status: 'error', message: 'Too many messages sent. Please try again later or email directly.' }
+});
+
+app.post('/api/contact', contactLimiter, async (req, res) => {
+  const { enquiry, errors, isBot } = validateEnquiry(req.body);
+  if (isBot) return res.status(201).json({ status: 'success' });
+  if (errors) return res.status(400).json({ status: 'error', message: 'Please check the form.', errors });
+
+  // Never report success unless the message has really been delivered.
+  if (!isConfigured()) {
+    return res.status(503).json({ status: 'error', code: 'not_configured', message: 'Email delivery is not set up.' });
   }
-  console.log(`[ENTERPRISE INQUIRY] ${name} <${email}> | ${scope}: ${message}`);
-  return res.status(201).json({ status: 'success', message: 'Inquiry transmitted.' });
+  try {
+    await sendEnquiry(enquiry);
+    return res.status(201).json({ status: 'success' });
+  } catch (err) {
+    console.error('Contact email failed:', err.message);
+    return res.status(502).json({ status: 'error', code: 'delivery_failed', message: 'The message could not be delivered.' });
+  }
 });
 
-app.listen(PORT, () => console.log(`Server live at http://localhost:${PORT}`));
+app.use('/api/', (req, res) => res.status(404).json({ status: 'error', message: 'Not found.' }));
+
+// Only /public is served, so server code and package files stay private.
+app.use(express.static(path.join(__dirname, '..', 'public')));
+app.use((req, res) => res.status(404).sendFile(path.join(__dirname, '..', 'public', '404.html')));
+
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status = err.status || 500;
+  if (status >= 500) console.error(err);
+  res.status(status).json({ status: 'error', message: status < 500 ? 'Invalid request.' : 'Something went wrong.' });
+});
+
+app.listen(PORT, () => console.log(`Portfolio running at http://localhost:${PORT}`));
